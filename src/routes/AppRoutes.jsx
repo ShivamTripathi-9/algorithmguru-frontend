@@ -1,6 +1,7 @@
 import { Routes, Route } from "react-router-dom";
 import MainLayout from "../layouts/MainLayout";
 import ProtectedRoute from "./ProtectedRoute";
+import GuestOnlyRoute from "./GuestOnlyRoute";
 import HomePage from "../pages/HomePage";
 import LoginPage from "../pages/LoginPage";
 import SignupPage from "../pages/SignupPage";
@@ -20,7 +21,11 @@ export default function AppRoutes() {
       <Route path="/learn/:projectId/:stepId" element={<LearnPage />} />
 
       <Route element={<MainLayout />}>
-        <Route path="/" element={<HomePage />} />
+        {/* Home is guest-only — logged-in users get bounced to /dashboard */}
+        <Route element={<GuestOnlyRoute />}>
+          <Route path="/" element={<HomePage />} />
+        </Route>
+
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
 

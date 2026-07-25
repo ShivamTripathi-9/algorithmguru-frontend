@@ -127,3 +127,14 @@ export function submitTask(taskId, { language, sourceCode, projectId, passed }) 
 export function completeTask(taskId) {
   return request(`/tasks/${taskId}/complete`, { method: "PATCH" });
 }
+
+// --- Profile ---
+// GUESS: backend route not confirmed — /auth/me is GET-only today.
+// Adjust the path/method/body shape to match your actual NestJS endpoint
+// once you check the controller (could be PATCH /users/me, /auth/profile, etc).
+export function updateProfile({ name }) {
+  return request("/users/me", {
+    method: "PATCH",
+    body: JSON.stringify({ name }),
+  });
+}

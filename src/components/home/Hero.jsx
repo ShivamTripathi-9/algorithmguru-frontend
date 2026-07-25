@@ -6,7 +6,7 @@ export default function Hero() {
     <section className="relative bg-[#F7FAFB] text-[#16223A]">
       <AnimatedBackground />
 
-      <div className="relative mx-auto flex min-h-[85vh] max-w-6xl flex-col items-center justify-center gap-10 px-6 py-24 text-center">
+    <div className="relative mx-auto flex min-h-[85vh] max-w-6xl flex-col items-center justify-center gap-10 px-6 py-24 text-center">
         <span className="text-sm font-medium tracking-wide text-[#119DA4]">
           Learn AI by building real projects
         </span>

@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-
+import { Brain } from "lucide-react";
 export default function StartLearningCard({ project }) {
   const navigate = useNavigate();
 
@@ -32,6 +32,13 @@ export default function StartLearningCard({ project }) {
         className="mt-8 w-full rounded-lg bg-[#119DA4] py-3 font-medium text-white transition hover:bg-[#0C7E83]"
       >
         Start learning
+      </button>
+      <button
+        onClick={() => navigate(`/projects/${project.id}/quiz`)}
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-[#119DA4]/30 py-3 font-medium text-[#0C7E83] transition hover:bg-[#119DA4]/5"
+      >
+        <Brain size={16} />
+        Take the quiz
       </button>
     </div>
   );

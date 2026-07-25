@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
-import { FolderOpen, Trophy, Clock3, Flame } from "lucide-react";
+import { FolderOpen, Trophy } from "lucide-react";
 import { getDashboard } from "../../lib/api";
 
 const statsConfig = [
   { key: "projectsStarted", title: "Projects Started", icon: FolderOpen },
   { key: "completed", title: "Completed", icon: Trophy },
-  { key: "learningHours", title: "Learning Hours", icon: Clock3, suffix: "h" },
-  { key: "currentStreak", title: "Current Streak", icon: Flame, suffix: " Days" },
 ];
 
 export default function StatsGrid() {
@@ -33,8 +31,6 @@ export default function StatsGrid() {
       setStats({
         projectsStarted: data?.activeProjects ?? 0,
         completed: completedProjectsCount,
-        learningHours: data?.learningHours ?? 0,
-        currentStreak: data?.currentStreak ?? 0,
       });
     } catch (err) {
       console.error(err.message);
@@ -46,31 +42,23 @@ export default function StatsGrid() {
 
   if (loading) {
     return (
-      <div className="grid grid-cols-2 gap-5 lg:grid-cols-4 mx-auto max-w-6xl px-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-[104px] animate-pulse rounded-2xl border border-[#16223A]/8 bg-white"
-          />
+      <div className="grid grid-cols-1 gap-5">
+        {Array.from({ length: 2 }).map((_, i) => (
+          <div key={i} className="h-[104px] animate-pulse rounded-2xl border border-[#16223A]/8 bg-white" />
         ))}
       </div>
     );
   }
 
   if (error) {
-    return (
-      <div className="mx-auto max-w-6xl px-4">
-        <p className="text-center text-sm text-red-500">{error}</p>
-      </div>
-    );
+    return <p className="text-center text-sm text-red-500">{error}</p>;
   }
 
   return (
-    <div className="grid grid-cols-2 gap-5 lg:grid-cols-4  mx-auto max-w-6xl px-4 ">
+    <div className="grid grid-cols-1 gap-5">
       {statsConfig.map((item) => {
         const Icon = item.icon;
-        const rawValue = stats[item.key];
-        const value = item.suffix ? `${rawValue}${item.suffix}` : rawValue;
+        const value = stats[item.key];
 
         return (
           <div key={item.title} className="rounded-2xl border border-[#16223A]/8 bg-white p-6">
