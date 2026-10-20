@@ -3,6 +3,7 @@ import { Check, Pencil, X, FolderOpen, Trophy } from "lucide-react";
 import useAuthStore from "../store/authStore";
 import * as api from "../lib/api";
 import toast from "react-hot-toast";
+import TwoFactorSettings from "../components/settings/TwoFactorSettings";
 
 export default function ProfilePage() {
   const user = useAuthStore((s) => s.user);
@@ -149,6 +150,11 @@ export default function ProfilePage() {
               </div>
             );
           })}
+        </div>
+
+        {/* Two-Factor Authentication Section */}
+        <div className="mt-8 border-t border-[#16223A]/8 pt-6">
+          <TwoFactorSettings />
         </div>
       </div>
     </div>

@@ -14,6 +14,8 @@ import SettingsPage from "../pages/SettingsPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import CertificatesPage from "../pages/CertificatesPage";
 import AchievementsPage from "../pages/AchievementsPage";
+import TwoFactorSetupPage from "../pages/TwoFactorSetupPage";
+import TwoFactorVerifyPage from "../pages/TwoFactorVerifyPage";
 
 export default function AppRoutes() {
   return (
@@ -29,8 +31,13 @@ export default function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
 
+        {/* Mid-login step: only reachable with a pending 2FA login,
+            page itself redirects to /login if there isn't one */}
+        <Route path="/2fa/verify" element={<TwoFactorVerifyPage />} />
+
         {/* Protected routes */}
         <Route element={<ProtectedRoute />}>
+          <Route path="/2fa/setup" element={<TwoFactorSetupPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/projects/:id" element={<ProjectDetailsPage />} />

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import SocialLogin from "./SocialLogin";
 import useAuthStore from "../../store/authStore";
 
 export default function SignupForm() {
@@ -34,7 +33,7 @@ export default function SignupForm() {
     try {
       await signup({ name, email, password });
       toast.success("Account created!");
-      navigate("/dashboard");
+      navigate("/2fa/setup");
     } catch (err) {
       toast.error(err.message || "Signup failed");
     } finally {
@@ -156,9 +155,6 @@ export default function SignupForm() {
           >
             {submitting ? "Creating account..." : "Create Account"}
           </button>
-
-          {/* Social Login */}
-          <SocialLogin />
         </form>
 
         {/* Footer */}

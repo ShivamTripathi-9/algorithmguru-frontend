@@ -83,6 +83,43 @@ export function getMe() {
   return request("/auth/me");
 }
 
+// --- Two-factor authentication ---
+export function getTwoFactorStatus() {
+  return request("/auth/2fa/status");
+}
+
+export function setup2FA() {
+  return request("/auth/2fa/setup", { method: "POST" });
+}
+
+export function confirmTwoFactorSetup(token) {
+  return request("/auth/2fa/verify-setup", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+}
+
+export function verifyTwoFactorLogin({ totpCode, tempToken }) {
+  return request("/auth/2fa/validate", {
+    method: "POST",
+    body: JSON.stringify({ tempToken, totpCode }),
+  });
+}
+
+export function verifyTwoFactorBackupCode({ backupCode, tempToken }) {
+  return request("/auth/2fa/backup/validate", {
+    method: "POST",
+    body: JSON.stringify({ tempToken, backupCode }),
+  });
+}
+
+export function disable2FA(totpCode) {
+  return request("/auth/2fa/disable", {
+    method: "POST",
+    body: JSON.stringify({ totpCode }),
+  });
+}
+
 // --- Projects / Dashboard ---
 export function listProjects() {
   return request("/projects");

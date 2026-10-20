@@ -62,6 +62,14 @@ export default function Navbar() {
                   <UserIcon size={14} />
                   Profile
                 </Link>
+                <Link
+                  to="/settings"
+                  onClick={() => setShowUserMenu(false)}
+                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[#16223A]/80 hover:bg-[#119DA4]/10 hover:text-[#119DA4]"
+                >
+                  <LayoutDashboard size={14} className="text-[#119DA4]" />
+                  2FA & Settings
+                </Link>
                 <button
                   onClick={handleLogout}
                   className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-[#16223A]/10 px-3 py-2 pt-3 text-left text-sm text-red-500 hover:bg-red-50"

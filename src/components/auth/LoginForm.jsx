@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import SocialLogin from "./SocialLogin";
 import useAuthStore from "../../store/authStore";
 
 export default function LoginForm() {
@@ -18,7 +17,11 @@ export default function LoginForm() {
     setSubmitting(true);
 
     try {
-      await login({ email, password });
+      const result = await login({ email, password });
+      if (result?.requires2FA) {
+        navigate("/2fa/verify");
+        return;
+      }
       toast.success("Welcome back!");
       navigate("/dashboard");
     } catch (err) {
@@ -91,8 +94,6 @@ export default function LoginForm() {
         >
           {submitting ? "Logging in..." : "Login"}
         </button>
-
-        <SocialLogin />
       </form>
 
       <p className="mt-8 text-center text-sm text-[#5B6E8C]">
