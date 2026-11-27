@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
-import { Trophy, RotateCcw, ArrowLeft, Flame } from "lucide-react";
+import { Trophy, RotateCcw, ArrowLeft, Flame, Award } from "lucide-react";
 
-export default function QuizResults({ projectId, correctCount, total, bestStreak, passScore, onRetake }) {
+export default function QuizResults({ projectId, correctCount, total, bestStreak, passScore, saving = false, certificate, resultError, onRetake }) {
   const navigate = useNavigate();
   const pct = Math.round((correctCount / total) * 100);
   const passed = pct >= passScore;
@@ -25,6 +25,14 @@ export default function QuizResults({ projectId, correctCount, total, bestStreak
           : `You need ${passScore}% to pass. Review the explanations and run it back.`}
       </p>
 
+      {saving && <p className="mt-3 text-sm text-[#5B6E8C]">Saving your result...</p>}
+      {resultError && <p role="alert" className="mt-3 text-sm text-rose-600">{resultError}</p>}
+      {passed && certificate && (
+        <p className="mt-3 text-sm font-medium text-[#0C7E83]">
+          Certificate {certificate.certificate_number} issued!
+        </p>
+      )}
+
       <div className="font-quiz-mono mt-8 text-6xl font-bold text-[#16223A]">
         {pct}
         <span className="text-2xl text-[#5B6E8C]">%</span>
@@ -47,13 +55,20 @@ export default function QuizResults({ projectId, correctCount, total, bestStreak
       </div>
 
       <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-        <button
+        {!passed && <button
           onClick={onRetake}
           className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-[#16223A]/15 py-3 font-quiz-display font-semibold text-[#16223A] transition hover:bg-[#16223A]/5"
         >
           <RotateCcw size={16} />
           Retake quiz
-        </button>
+        </button>}
+        {passed && <button
+          onClick={() => navigate(certificate?.id ? `/certificates?id=${certificate.id}` : "/certificates")}
+          className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#119DA4] py-3 font-quiz-display font-semibold text-white transition hover:bg-[#0C7E83]"
+        >
+          <Award size={18} />
+          View certificate
+        </button>}
         <button
           onClick={() => navigate(`/projects/${projectId}`)}
           className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#119DA4] py-3 font-quiz-display font-semibold text-white transition hover:bg-[#0C7E83]"

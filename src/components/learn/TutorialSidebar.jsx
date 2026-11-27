@@ -11,7 +11,7 @@ export default function TutorialSidebar({
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const completedCount = completedIds.size;
-  const progressPct = steps.length > 0 ? Math.round((completedCount / steps.length) * 100) : 0;
+  const progressPct = steps.length > 0 ? Math.round((completedCount / steps.length) * 90) : 0;
 
   const isLocked = (index) => {
     if (index === 0) return false;

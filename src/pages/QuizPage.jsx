@@ -8,6 +8,7 @@ import QuizResults from "../components/quiz/QuizResults";
 import QuizTimerRing from "../components/quiz/QuizTimerRing";
 import QuizProgressTrail from "../components/quiz/QuizProgressTrail";
 import { getQuizForProject } from "../data/quizzes";
+import { getProgress, submitProjectQuiz } from "../lib/api";
 import { playTick, playSelect, playCorrect, playWrong, playBuzzer, playVictory } from "../lib/quizSounds";
 
 const SECONDS_PER_QUESTION = 20;
@@ -16,6 +17,7 @@ export default function QuizPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const quiz = getQuizForProject(id);
+  const passScore = 60;
   const total = quiz.questions.length;
 
   const [phase, setPhase] = useState("intro"); // intro | question | results
@@ -23,11 +25,15 @@ export default function QuizPage() {
   const [selected, setSelected] = useState(null);
   const [locked, setLocked] = useState(false);
   const [results, setResults] = useState({});
+  const [selectedAnswers, setSelectedAnswers] = useState({});
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(SECONDS_PER_QUESTION);
   const [muted, setMuted] = useState(false);
+  const [savingResult, setSavingResult] = useState(false);
+  const [certificate, setCertificate] = useState(null);
+  const [resultError, setResultError] = useState("");
 
   const timerRef = useRef(null);
   const mutedRef = useRef(muted);
@@ -43,6 +49,7 @@ export default function QuizPage() {
       clearInterval(timerRef.current);
       setLocked(true);
       setSelected(choiceIndex);
+      setSelectedAnswers((prev) => ({ ...prev, [current]: choiceIndex }));
       safePlay(playSelect);
 
       const isCorrect = choiceIndex === quiz.questions[current].answer;
@@ -77,6 +84,7 @@ export default function QuizPage() {
           // time's up = wrong answer, no selection
           setLocked(true);
           setResults((prev) => ({ ...prev, [current]: false }));
+          setSelectedAnswers((prev) => ({ ...prev, [current]: -1 }));
           setStreak(0);
           safePlay(playWrong);
           return 0;
@@ -91,16 +99,36 @@ export default function QuizPage() {
   }, [phase, current]);
 
   const handleStart = () => {
-    setPhase("question");
-    setCurrent(0);
+    setResultError("");
+    getProgress(id)
+      .then((progress) => {
+        if (!progress.stepsComplete) {
+          setResultError("Finish all project steps before taking the quiz.");
+          return;
+        }
+        setPhase("question");
+        setCurrent(0);
+      })
+      .catch(() => setResultError("Could not verify project progress. Please try again."));
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (current + 1 >= total) {
       const finalCorrect = Object.values(results).filter(Boolean).length;
       const pct = Math.round((finalCorrect / total) * 100);
-      safePlay(pct >= quiz.passScore ? playVictory : playBuzzer);
+      safePlay(pct >= passScore ? playVictory : playBuzzer);
       setPhase("results");
+      setSavingResult(true);
+      setResultError("");
+      try {
+        const answers = quiz.questions.map((_, index) => selectedAnswers[index] ?? -1);
+        const result = await submitProjectQuiz(id, answers);
+        setCertificate(result.certificate ?? null);
+      } catch (error) {
+        setResultError(error.message || "Couldn't save your quiz result.");
+      } finally {
+        setSavingResult(false);
+      }
     } else {
       setCurrent((c) => c + 1);
       setSelected(null);
@@ -114,9 +142,12 @@ export default function QuizPage() {
     setSelected(null);
     setLocked(false);
     setResults({});
+    setSelectedAnswers({});
     setScore(0);
     setStreak(0);
     setBestStreak(0);
+    setCertificate(null);
+    setResultError("");
   };
 
   const correctCount = Object.values(results).filter(Boolean).length;
@@ -194,7 +225,10 @@ export default function QuizPage() {
               correctCount={correctCount}
               total={total}
               bestStreak={bestStreak}
-              passScore={quiz.passScore}
+              passScore={passScore}
+              saving={savingResult}
+              certificate={certificate}
+              resultError={resultError}
               onRetake={handleRetake}
             />
           )}

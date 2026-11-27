@@ -149,6 +149,47 @@ export function getProgress(projectId) {
   return request(`/projects/${projectId}/progress`);
 }
 
+export function submitProjectQuiz(projectId, answers) {
+  return request(`/projects/${projectId}/quiz-attempts`, {
+    method: "POST",
+    body: JSON.stringify({ answers }),
+  });
+}
+
+export function getCertificates() {
+  return request("/certificates");
+}
+
+export async function downloadCertificatePdf(certificateId, certificateNumber = "AlgorithmGuru") {
+  const token = getToken();
+  const res = await fetch(`${API_BASE_URL}/certificates/${certificateId}/download`, {
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  if (!res.ok) {
+    let detail = "Failed to download certificate PDF";
+    try {
+      const body = await res.json();
+      detail = body.message || detail;
+    } catch {
+      // not JSON
+    }
+    throw new Error(detail);
+  }
+
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `AlgorithmGuru-Certificate-${certificateNumber}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
+
 // --- Enrollments / Progress / Submissions ---
 export function enroll(projectId) {
   return request(`/enrollments/${projectId}`, { method: "POST" });

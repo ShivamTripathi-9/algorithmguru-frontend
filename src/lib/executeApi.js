@@ -26,6 +26,10 @@ const EXECUTE_BASE_URL = import.meta.env.VITE_EXECUTE_URL || "http://localhost:8
 const PROJECT_FOLDER_MAP = {
   "image-classification": "image_classification",
   "rag-llamaindex-huggingface-ollama": "RAG",
+  "object-detection": "object_detection",
+  "sentiment-analysis": "sentiment_analysis",
+  "image-segmentation": "image_segmentation",
+  "text-summarization": "text_summarization",
 };
 
 export function toBackendProject(slug) {

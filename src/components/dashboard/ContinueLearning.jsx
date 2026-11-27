@@ -115,10 +115,10 @@ export default function ContinueLearning() {
                   </div>
 
                   <button
-                    onClick={() => navigate(`/learn/${project.id}/1`)}
+                    onClick={() => navigate(stats?.quizPassed ? "/certificates" : stats?.quizRequired ? `/projects/${project.id}/quiz` : `/learn/${project.id}/1`)}
                     className="mt-5 rounded-lg bg-[#16223A] px-5 py-2 font-medium text-white transition hover:bg-[#119DA4]"
                   >
-                    Continue project
+                    {stats?.quizRequired ? "Start quiz" : stats?.quizPassed ? "View certificate" : "Continue project"}
                   </button>
                 </div>
               );

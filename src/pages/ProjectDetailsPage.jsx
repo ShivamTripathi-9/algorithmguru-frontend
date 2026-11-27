@@ -40,9 +40,10 @@ export default function ProjectDetailsPage() {
         }
 
         let progressPct = 0;
+        let progressData = {};
         try {
-          const prog = await getProgress(id);
-          progressPct = prog.progress ?? 0;
+          progressData = await getProgress(id);
+          progressPct = progressData.progress ?? 0;
         } catch {
           // not started yet, stays 0%
         }
@@ -55,6 +56,8 @@ export default function ProjectDetailsPage() {
           difficulty: data.difficulty ?? "Beginner",
           time: data.estimated_hours ? `${data.estimated_hours}h` : "Self-paced",
           progress: progressPct,
+          quizRequired: Boolean(progressData.quizRequired),
+          quizPassed: Boolean(progressData.quizPassed),
           overview: data.description ?? "No overview available yet.",
           skills: data.skills ?? ["Python", "Machine Learning"],
           outcomes: data.outcomes ?? ["Build a working end-to-end project", "Practice real-world ML workflow"],
