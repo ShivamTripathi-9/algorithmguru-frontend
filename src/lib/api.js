@@ -149,6 +149,14 @@ export function getProgress(projectId) {
   return request(`/projects/${projectId}/progress`);
 }
 
+export function getProjectQuiz(projectId) {
+  return request(`/projects/${projectId}/quiz`);
+}
+
+export function restartProject(projectId) {
+  return request(`/projects/${projectId}/restart`, { method: "POST" });
+}
+
 export function submitProjectQuiz(projectId, answers) {
   return request(`/projects/${projectId}/quiz-attempts`, {
     method: "POST",

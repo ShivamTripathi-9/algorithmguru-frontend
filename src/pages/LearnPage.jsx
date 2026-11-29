@@ -373,6 +373,28 @@ export default function LearnPage() {
       )}
 
       <main className="flex-1 min-w-0 h-full relative">
+        {/* All steps completed banner with exit / quiz options */}
+        {completedIds.size === totalSteps && totalSteps > 0 && (
+          <div className="absolute top-3 right-4 z-50 flex items-center gap-3 rounded-xl bg-[#09221a]/95 border border-emerald-500/40 px-4 py-2 shadow-2xl backdrop-blur-md">
+            <div className="flex items-center gap-2">
+              <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-xs font-semibold text-emerald-200">All steps completed (90%)</span>
+            </div>
+            <button
+              onClick={() => navigate(`/projects/${projectId}/quiz`)}
+              className="cursor-pointer rounded-lg bg-emerald-500 px-3 py-1 text-xs font-semibold text-black hover:bg-emerald-400 transition"
+            >
+              Take Quiz →
+            </button>
+            <button
+              onClick={() => navigate(`/projects/${projectId}`)}
+              className="cursor-pointer rounded-lg bg-white/10 px-2.5 py-1 text-xs font-medium text-white/70 hover:text-white transition"
+            >
+              Exit Project
+            </button>
+          </div>
+        )}
+
         <ResizableSplit
           left={leftPaneContent}
           right={rightPaneContent}

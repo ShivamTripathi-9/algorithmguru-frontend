@@ -8,7 +8,7 @@ import QuizResults from "../components/quiz/QuizResults";
 import QuizTimerRing from "../components/quiz/QuizTimerRing";
 import QuizProgressTrail from "../components/quiz/QuizProgressTrail";
 import { getQuizForProject } from "../data/quizzes";
-import { getProgress, submitProjectQuiz } from "../lib/api";
+import { getProgress, submitProjectQuiz, getProjectQuiz } from "../lib/api";
 import { playTick, playSelect, playCorrect, playWrong, playBuzzer, playVictory } from "../lib/quizSounds";
 
 const SECONDS_PER_QUESTION = 20;
@@ -16,9 +16,13 @@ const SECONDS_PER_QUESTION = 20;
 export default function QuizPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const quiz = getQuizForProject(id);
-  const passScore = 60;
-  const total = quiz.questions.length;
+
+  // Dynamic quiz state initialized with fast fallback
+  const [quiz, setQuiz] = useState(() => getQuizForProject(id));
+  const [loadingQuiz, setLoadingQuiz] = useState(true);
+
+  const passScore = quiz.passScore || 70;
+  const total = quiz.questions?.length || 0;
 
   const [phase, setPhase] = useState("intro"); // intro | question | results
   const [current, setCurrent] = useState(0);
@@ -39,6 +43,29 @@ export default function QuizPage() {
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
 
+  // 1. Fetch project-specific quiz from backend DB
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingQuiz(true);
+
+    getProjectQuiz(id)
+      .then((data) => {
+        if (!cancelled && data && Array.isArray(data.questions) && data.questions.length > 0) {
+          setQuiz(data);
+        }
+      })
+      .catch((err) => {
+        console.warn("Could not fetch DB quiz, using project default bank", err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingQuiz(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
   const safePlay = (fn) => {
     if (!mutedRef.current) fn();
   };
@@ -52,7 +79,7 @@ export default function QuizPage() {
       setSelectedAnswers((prev) => ({ ...prev, [current]: choiceIndex }));
       safePlay(playSelect);
 
-      const isCorrect = choiceIndex === quiz.questions[current].answer;
+      const isCorrect = choiceIndex === quiz.questions[current]?.answer;
       setResults((prev) => ({ ...prev, [current]: isCorrect }));
 
       if (isCorrect) {
@@ -81,7 +108,6 @@ export default function QuizPage() {
       setSecondsLeft((s) => {
         if (s <= 1) {
           clearInterval(timerRef.current);
-          // time's up = wrong answer, no selection
           setLocked(true);
           setResults((prev) => ({ ...prev, [current]: false }));
           setSelectedAnswers((prev) => ({ ...prev, [current]: -1 }));
@@ -95,8 +121,7 @@ export default function QuizPage() {
     }, 1000);
 
     return () => clearInterval(timerRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, current]);
+  }, [phase, current, locked]);
 
   const handleStart = () => {
     setResultError("");
@@ -151,7 +176,7 @@ export default function QuizPage() {
   };
 
   const correctCount = Object.values(results).filter(Boolean).length;
-  const question = quiz.questions[current];
+  const question = quiz.questions?.[current];
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#F7FAFB]">
@@ -197,7 +222,7 @@ export default function QuizPage() {
             />
           )}
 
-          {phase === "question" && (
+          {phase === "question" && question && (
             <div className="w-full max-w-2xl">
               <div className="mb-8 flex items-center gap-4">
                 <QuizProgressTrail total={total} current={current} results={results} />
