@@ -1,5 +1,6 @@
 // Quiz banks per project (slug, UUID or id).
 // Each question: { id, prompt, code?, options: [string,string,string,string], answer: index, explain }
+import { EXPANDED_QUIZZES } from "./expandedQuizzes";
 
 export const QUIZZES = {
   // 1. Medical Image Segmentation
@@ -365,6 +366,85 @@ export const QUIZZES = {
       },
     ],
   },
+  "autonomous-multi-agent-workflow": {
+    topic: "Autonomous Multi-Agent Workflows with Tool Use & Reflection",
+    passScore: 70,
+    questions: [
+      {
+        id: "ma-q1",
+        prompt: "Why do autonomous agents pair a ToolRegistry JSON schema with a strict action parser before executing tools?",
+        options: [
+          "To guarantee the LLM receives tool specs and emits valid tool names and typed arguments before execution",
+          "Because Python functions cannot take keyword arguments without JSON",
+          "To compress image tensors before calling Ollama",
+          "To bypass authentication checks in REST APIs",
+        ],
+        answer: 0,
+        explain: "Tool schemas tell the LLM which tools and arguments exist, while strict action parsing validates JSON structure and tool permissions before invoking any Python function.",
+      },
+      {
+        id: "ma-q2",
+        prompt: "Why should an agent calculator tool parse arithmetic using Python's ast module rather than calling eval()?",
+        options: [
+          "eval() cannot handle floating-point division",
+          "ast parsing prevents arbitrary code injection by allowing only safe arithmetic AST nodes",
+          "ast automatically caches calculations inside Ollama",
+          "eval() is deprecated in Python 3.11",
+        ],
+        answer: 1,
+        explain: "Calling eval() on LLM-generated strings risks arbitrary code execution. Walking the AST lets you whitelist strictly numeric constants and arithmetic operators.",
+      },
+      {
+        id: "ma-q3",
+        prompt: "What two safeguards prevent infinite loops inside a ReAct agent execution loop?",
+        options: [
+          "Increasing temperature to 1.5 and clearing the system prompt",
+          "Enforcing a max_steps limit and detecting repeated identical (action, action_input) calls",
+          "Disabling observations and running tools in parallel threads",
+          "Replacing JSON outputs with free-form markdown",
+        ],
+        answer: 1,
+        explain: "Bounding execution with max_steps and catching duplicate consecutive tool-call signatures stops runaway reasoning loops deterministically.",
+      },
+      {
+        id: "ma-q4",
+        prompt: "Why is returning a structured \"ToolError: ...\" observation preferred over letting tool exceptions crash the loop?",
+        options: [
+          "It allows the LLM to inspect the error message and self-correct its arguments on the next turn",
+          "It automatically retries the exact same failing call 100 times",
+          "It hides bugs from trajectory evaluation metrics",
+          "It clears the conversation history automatically",
+        ],
+        answer: 0,
+        explain: "Feeding tool and JSON parse errors back as observations enables the agent to diagnose invalid inputs and repair its action on the subsequent step.",
+      },
+      {
+        id: "ma-q5",
+        prompt: "In a multi-agent workflow with a Researcher, Analyst, and Critic, why give each specialist a separate scoped tool registry?",
+        options: [
+          "Least-privilege tool scoping prevents out-of-role tool calls and keeps each agent prompt focused",
+          "Python dictionaries only hold two functions at a time",
+          "Scoped registries eliminate the need for unit testing",
+          "It reduces the LLM context window to zero tokens",
+        ],
+        answer: 0,
+        explain: "Role isolation limits each specialist to only the tools needed for its task, improving reliability, security, and debuggability.",
+      },
+      {
+        id: "ma-q6",
+        prompt: "What must the Critic / Self-Reflection node inspect before approving a draft final answer?",
+        options: [
+          "Only the length of the draft answer in characters",
+          "The user query, draft answer, and recorded tool observations to confirm factual grounding",
+          "Only the system prompt timestamp",
+          "Random samples from unrelated projects",
+        ],
+        answer: 1,
+        explain: "Self-reflection checks that every sub-question is answered and every cited number or claim is supported by actual tool observations.",
+      },
+    ],
+  },
+  ...EXPANDED_QUIZZES,
 };
 
 // Aliases for UUIDs and legacy keys
@@ -375,8 +455,264 @@ QUIZZES["4fc11ee9-a4f6-4c34-b131-d943e247d6ad"] = QUIZZES["object-detection"];
 QUIZZES["92169fc6-d4af-41ae-aca8-2690e75797a8"] = QUIZZES["sentiment-analysis"];
 QUIZZES["d62358a3-a686-42de-8b38-94b18c9011c2"] = QUIZZES["image-segmentation"];
 QUIZZES["35c483b5-fadf-4aaa-9744-434071589195"] = QUIZZES["text-summarization"];
+QUIZZES["a4f8c2d1-9b3e-47a6-8e12-5d7c9a0b3e41"] = QUIZZES["autonomous-multi-agent-workflow"];
+QUIZZES["c6a1f4d2-8e3b-4c9a-91d0-2f8b7e6a5006"] = QUIZZES["credit-fraud-detection"];
+QUIZZES["d7b2e5a3-9f4c-4d8b-a2e1-3a9c8f7b6007"] = QUIZZES["customer-churn-calibration"];
+QUIZZES["e8c3a6b4-0a5d-4e7c-b3f2-4b0d9a8c7008"] = QUIZZES["mini-gpt-from-scratch"];
+QUIZZES["f9d4b7c5-1b6e-4f6d-c4a3-5c1e0b9d8009"] = QUIZZES["hybrid-search-reranking-rag"];
+QUIZZES["0ae5c8d6-2c7f-4a5e-95b4-6d2f1c0e9010"] = QUIZZES["llm-guardrails-eval-routing"];
+QUIZZES["1bf6d9e7-3d8a-4b4f-86c5-7e3a2d1f0011"] = QUIZZES["stateful-sql-support-agent"];
+QUIZZES["2c07eaf8-4e9b-4c3a-97d6-8f4b3e2a1012"] = QUIZZES["visual-anomaly-detection"];
+QUIZZES["3d18fba9-5f0c-4d4b-a8e7-9a5c4f3b2016"] = QUIZZES["test-time-compute-mcts-prm"];
+QUIZZES["4e29acb0-6a1d-4e5c-b9f8-0b6d5a4c3017"] = QUIZZES["bitemporal-memory-knowledge-graph"];
 
 export function getQuizForProject(projectId) {
-  const key = String(projectId).trim();
-  return QUIZZES[key] || QUIZZES["image-segmentation"];
+  const key = String(projectId || "").trim();
+  return QUIZZES[key] || QUIZZES[key.toLowerCase()] || QUIZZES["image-segmentation"];
+}
+
+const KEYWORD_QUIZ_RULES = [
+  { pattern: /test-?time|mcts|process\s*reward/i, slug: "test-time-compute-mcts-prm" },
+  { pattern: /bi-?temporal|supersess|time-?travel/i, slug: "bitemporal-memory-knowledge-graph" },
+  { pattern: /fraud|imbalance|pr-?auc/i, slug: "credit-fraud-detection" },
+  { pattern: /churn|calibrat|drift/i, slug: "customer-churn-calibration" },
+  { pattern: /mini-?gpt|causal\s*attention|kv\s*cache/i, slug: "mini-gpt-from-scratch" },
+  { pattern: /hybrid.*rag|rerank|bm25|reciprocal\s*rank/i, slug: "hybrid-search-reranking-rag" },
+  { pattern: /guardrail|prompt\s*rout|pii\s*redact/i, slug: "llm-guardrails-eval-routing" },
+  { pattern: /sql.*agent|approval\s*gate|episodic\s*memory/i, slug: "stateful-sql-support-agent" },
+  { pattern: /anomaly\s*detect|autoencoder|defect/i, slug: "visual-anomaly-detection" },
+  { pattern: /segment|u-?net|medical/i, slug: "image-segmentation" },
+  { pattern: /classif|cnn/i, slug: "image-classification" },
+  { pattern: /\brag\b|llamaindex|ollama|retrieval/i, slug: "rag-llamaindex-huggingface-ollama" },
+  { pattern: /object\s*detect|yolo/i, slug: "object-detection" },
+  { pattern: /sentiment|emotion/i, slug: "sentiment-analysis" },
+  { pattern: /summariz|translat|\bt5\b/i, slug: "text-summarization" },
+  { pattern: /multi-?agent|autonomous.*agent|tool\s*use|react/i, slug: "autonomous-multi-agent-workflow" },
+];
+
+function normalizeText(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function normalizeOptions(rawQuestion) {
+  const rawList = Array.isArray(rawQuestion?.options)
+    ? rawQuestion.options
+    : Array.isArray(rawQuestion?.choices)
+      ? rawQuestion.choices
+      : Array.isArray(rawQuestion?.answers)
+        ? rawQuestion.answers
+        : [];
+
+  let embeddedCorrectIndex = null;
+  const options = rawList.map((opt, idx) => {
+    if (opt && typeof opt === "object") {
+      if (opt.isCorrect === true || opt.correct === true) {
+        embeddedCorrectIndex = idx;
+      }
+      return String(opt.text ?? opt.label ?? opt.value ?? opt.option ?? "");
+    }
+    return String(opt ?? "");
+  });
+
+  return { options, embeddedCorrectIndex };
+}
+
+function parseAnswerIndex(rawQuestion, options, embeddedCorrectIndex) {
+  if (Number.isInteger(embeddedCorrectIndex)) {
+    return embeddedCorrectIndex;
+  }
+
+  const candidates = [
+    rawQuestion?.answer,
+    rawQuestion?.correctAnswer,
+    rawQuestion?.correct_answer,
+    rawQuestion?.correctIndex,
+    rawQuestion?.correct_index,
+    rawQuestion?.answerIndex,
+    rawQuestion?.answer_index,
+    rawQuestion?.correctOption,
+    rawQuestion?.correct_option,
+    rawQuestion?.rightAnswer,
+    rawQuestion?.right_answer,
+  ];
+
+  for (const raw of candidates) {
+    if (raw == null) continue;
+
+    if (typeof raw === "number" && Number.isInteger(raw)) {
+      if (raw >= 0 && raw < options.length) return raw;
+    }
+
+    if (typeof raw === "string") {
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+
+      if (/^\d+$/.test(trimmed)) {
+        const parsed = Number(trimmed);
+        if (parsed >= 0 && parsed < options.length) return parsed;
+      }
+
+      const exactIdx = options.findIndex(
+        (opt) => normalizeText(opt) === normalizeText(trimmed),
+      );
+      if (exactIdx !== -1) return exactIdx;
+
+      if (/^[A-F]$/i.test(trimmed)) {
+        const letterIdx = trimmed.toUpperCase().charCodeAt(0) - 65;
+        if (letterIdx >= 0 && letterIdx < options.length) return letterIdx;
+      }
+    }
+  }
+
+  return null;
+}
+
+function findMatchingLocalBank(projectId, rawQuiz, projectMeta) {
+  const candidateKeys = [
+    rawQuiz?.slug,
+    rawQuiz?.projectSlug,
+    rawQuiz?.project_slug,
+    projectMeta?.slug,
+    projectId,
+  ];
+
+  for (const rawKey of candidateKeys) {
+    if (!rawKey) continue;
+    const trimmed = String(rawKey).trim();
+    if (QUIZZES[trimmed]) return QUIZZES[trimmed];
+    if (QUIZZES[trimmed.toLowerCase()]) return QUIZZES[trimmed.toLowerCase()];
+  }
+
+  const textHint = `${rawQuiz?.topic || ""} ${rawQuiz?.title || ""} ${projectMeta?.title || ""}`;
+  for (const rule of KEYWORD_QUIZ_RULES) {
+    if (rule.pattern.test(textHint) && QUIZZES[rule.slug]) {
+      return QUIZZES[rule.slug];
+    }
+  }
+
+  // Match by question ID or prompt across all local banks (handles unknown UUIDs)
+  const rawQuestions = Array.isArray(rawQuiz?.questions) ? rawQuiz.questions : [];
+  const allBanks = Object.values(QUIZZES);
+  for (const rawQ of rawQuestions) {
+    const promptNorm = normalizeText(rawQ?.prompt ?? rawQ?.question ?? rawQ?.title ?? rawQ?.text);
+    const qId = rawQ?.id != null ? String(rawQ.id) : "";
+    for (const bank of allBanks) {
+      const hit = bank.questions.find(
+        (lq) => (qId && lq.id === qId) || (promptNorm && normalizeText(lq.prompt) === promptNorm),
+      );
+      if (hit) return bank;
+    }
+  }
+
+  return null;
+}
+
+function hasStrongPromptMatch(normA, normB) {
+  if (!normA || !normB) return false;
+  if (normA === normB) return true;
+  const wordsA = new Set(normA.split(" ").filter((w) => w.length > 2));
+  const wordsB = new Set(normB.split(" ").filter((w) => w.length > 2));
+  if (wordsA.size < 3 || wordsB.size < 3) return false;
+  let overlap = 0;
+  for (const w of wordsA) {
+    if (wordsB.has(w)) overlap += 1;
+  }
+  return overlap / Math.max(wordsA.size, wordsB.size) >= 0.7;
+}
+
+function findLocalQuestion(rawQ, localBank) {
+  const promptNorm = normalizeText(rawQ?.prompt ?? rawQ?.question ?? rawQ?.title ?? rawQ?.text);
+  const qId = rawQ?.id != null ? String(rawQ.id) : "";
+
+  const searchBanks = localBank ? [localBank, ...Object.values(QUIZZES)] : Object.values(QUIZZES);
+
+  for (const bank of searchBanks) {
+    const exact = bank.questions.find(
+      (lq) => (qId && lq.id === qId) || (promptNorm && normalizeText(lq.prompt) === promptNorm),
+    );
+    if (exact) return exact;
+  }
+
+  for (const bank of searchBanks) {
+    const fuzzy = bank.questions.find((lq) =>
+      hasStrongPromptMatch(promptNorm, normalizeText(lq.prompt)),
+    );
+    if (fuzzy) return fuzzy;
+  }
+
+  return null;
+}
+
+/**
+ * Normalizes a backend quiz response and merges any missing `answer` or `explain`
+ * fields from the local project question bank.
+ */
+export function normalizeQuizData(rawQuiz, projectId, projectMeta = null) {
+  const localBank = findMatchingLocalBank(projectId, rawQuiz, projectMeta);
+  const fallbackQuiz = localBank || getQuizForProject(projectId);
+
+  if (!rawQuiz || !Array.isArray(rawQuiz.questions) || rawQuiz.questions.length === 0) {
+    return fallbackQuiz;
+  }
+
+  const questions = rawQuiz.questions.map((rawQ, idx) => {
+    const { options, embeddedCorrectIndex } = normalizeOptions(rawQ);
+    const localQ = findLocalQuestion(rawQ, localBank);
+
+    const prompt =
+      rawQ?.prompt ??
+      rawQ?.question ??
+      rawQ?.title ??
+      rawQ?.text ??
+      localQ?.prompt ??
+      "";
+    const code = rawQ?.code ?? rawQ?.codeSnippet ?? rawQ?.snippet ?? localQ?.code;
+    const finalOptions = options.length > 0 ? options : localQ?.options || [];
+
+    let answer = parseAnswerIndex(rawQ, finalOptions, embeddedCorrectIndex);
+    if (answer == null && localQ && Number.isInteger(localQ.answer)) {
+      const localAnswerText = localQ.options?.[localQ.answer];
+      if (localAnswerText) {
+        const matchedIdx = finalOptions.findIndex(
+          (opt) => normalizeText(opt) === normalizeText(localAnswerText),
+        );
+        if (matchedIdx !== -1) {
+          answer = matchedIdx;
+        }
+      }
+      if (answer == null && localQ.answer >= 0 && localQ.answer < finalOptions.length) {
+        answer = localQ.answer;
+      }
+    }
+
+    const rawExplain =
+      rawQ?.explain ??
+      rawQ?.explanation ??
+      rawQ?.rationale ??
+      rawQ?.reason ??
+      rawQ?.feedback ??
+      "";
+    const explain =
+      typeof rawExplain === "string" && rawExplain.trim().length > 0
+        ? rawExplain.trim()
+        : localQ?.explain || "";
+
+    return {
+      id: rawQ?.id ?? localQ?.id ?? `q-${idx + 1}`,
+      prompt,
+      ...(code ? { code } : {}),
+      options: finalOptions,
+      answer,
+      explain,
+    };
+  });
+
+  return {
+    topic: rawQuiz.topic || rawQuiz.title || fallbackQuiz.topic,
+    passScore: rawQuiz.passScore ?? rawQuiz.pass_score ?? fallbackQuiz.passScore ?? 70,
+    questions,
+  };
 }

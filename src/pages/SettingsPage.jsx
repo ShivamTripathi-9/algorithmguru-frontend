@@ -1,4 +1,3 @@
-import DashboardLayout from "../components/layout/DashboardLayout";
 import AppearanceCard from "../components/settings/AppearanceCard";
 import NotificationCard from "../components/settings/NotificationCard";
 import SecurityCard from "../components/settings/SecurityCard";
@@ -6,15 +5,11 @@ import AccountCard from "../components/settings/AccountCard";
 
 export default function SettingsPage() {
   return (
-    <DashboardLayout>
-      <div className="max-w-5xl space-y-6">
+    <div className="min-h-screen bg-[#F7FAFB]">
+      <div className="mx-auto max-w-4xl space-y-6 px-4 py-10">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">
-            Settings
-          </h1>
-          <p className="mt-1 text-slate-500">
-            Manage your account preferences.
-          </p>
+          <h1 className="text-3xl font-bold tracking-tight text-[#16223A]">Settings</h1>
+          <p className="mt-1 text-sm text-[#5B6E8C]">Manage your account preferences and security.</p>
         </div>
 
         <AppearanceCard />
@@ -22,6 +17,6 @@ export default function SettingsPage() {
         <SecurityCard />
         <AccountCard />
       </div>
-    </DashboardLayout>
+    </div>
   );
 }

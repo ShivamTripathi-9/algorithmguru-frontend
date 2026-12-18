@@ -9,7 +9,7 @@ export default function SkillsLearned({ project }) {
         {project.skills.map((skill) => (
           <span
             key={skill}
-            className="rounded-full bg-[#119DA4]/10 px-4 py-2 text-sm font-medium text-[#0C7E83]"
+            className="rounded-full border border-[#B2E4E7] bg-[#E6F6F7] px-4 py-2 text-sm font-medium text-[#085458]"
           >
             {skill}
           </span>

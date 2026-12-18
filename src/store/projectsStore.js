@@ -1,33 +1,8 @@
 import { create } from "zustand";
 import { listProjects } from "../lib/api";
+import { normalizeProjectData, sortProjects } from "../lib/projectCatalog";
 
-const CATEGORY_MAP = {
-  "machine-learning": "Machine Learning",
-  "deep-learning": "Deep Learning",
-  nlp: "NLP",
-  "computer-vision": "Computer Vision",
-  "generative-ai": "Generative AI",
-  "ai-agents": "AI Agents",
-};
-
-const DIFFICULTY_MAP = {
-  beginner: "Beginner",
-  intermediate: "Intermediate",
-  advanced: "Advanced",
-};
-
-export function normalizeProject(p) {
-  return {
-    ...p,
-    id: p._id || p.id,
-    time: p.time ?? (p.estimated_hours != null ? `${p.estimated_hours} Hours` : "N/A"),
-    difficulty: DIFFICULTY_MAP[p.difficulty?.toLowerCase()] ?? p.difficulty ?? "Beginner",
-    category: CATEGORY_MAP[p.category?.toLowerCase()] ?? p.category ?? "Machine Learning",
-    progress: p.progress ?? 0,
-    image: p.image || "https://images.unsplash.com/photo-1526379095098-d400fd0bf935?w=900&q=80",
-    description: p.description || "",
-  };
-}
+export const normalizeProject = normalizeProjectData;
 
 const useProjectsStore = create((set) => ({
   projects: [],
@@ -54,7 +29,7 @@ const useProjectsStore = create((set) => ({
         return;
       }
 
-      set({ projects: list.map(normalizeProject), loading: false });
+      set({ projects: sortProjects(list.map(normalizeProject), "Beginner First"), loading: false });
     } catch (err) {
       set({
         loading: false,

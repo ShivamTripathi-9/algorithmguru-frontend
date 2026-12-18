@@ -1,8 +1,16 @@
+import { useEffect } from "react";
 import DashboardHero from "../components/dashboard/DashboardHero";
 import StatsGrid from "../components/dashboard/StatsGrid";
 import ContinueLearning from "../components/dashboard/ContinueLearning";
+import useDashboardStore from "../store/dashboardStore";
 
 export default function DashboardPage() {
+  const fetchDashboard = useDashboardStore((s) => s.fetchDashboard);
+
+  useEffect(() => {
+    fetchDashboard();
+  }, [fetchDashboard]);
+
   return (
     <div className="min-h-screen bg-[#F7FAFB]">
       <DashboardHero />

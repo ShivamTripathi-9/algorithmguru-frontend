@@ -3,7 +3,7 @@
 // etc), bullets, numbered lists, code lines, and prose. If a description
 // has no recognizable structure it just renders as prose.
 
-const SECTION_HEADER = /^[A-Z0-9][A-Z0-9 —\-]*$/;
+const SECTION_HEADER = /^[A-Z0-9][A-Z0-9 —-]*$/;
 
 function splitSections(text) {
   const lines = text.split("\n");
@@ -85,8 +85,8 @@ function classifyLine(rawLine) {
     return "code";
   if (/^#/.test(line)) return "code";
   if (/^[a-zA-Z_][\w.]*(\[[^\]]*\])?\s*[+\-*/]?=[^=]/.test(line)) return "code";
-  if (/\w+\([^)]*\)/.test(line)) return "code";
-  if (/:\s*(#.*)?$/.test(line) && line.length > 1) return "code";
+  if (/^[a-zA-Z_][\w.]*\([^)]*\)\s*(#.*)?$/.test(line)) return "code";
+  if (/:\s*(#.*)?$/.test(line) && line.length > 1 && !/\s/.test(line.split(":")[0])) return "code";
   return "text";
 }
 

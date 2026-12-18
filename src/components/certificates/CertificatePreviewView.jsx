@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Download, Copy, Check, ShieldCheck, Printer } from "lucide-react";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
@@ -16,11 +16,9 @@ export default function CertificatePreviewView({ certificate }) {
   const apiBase =
     import.meta.env.VITE_VERIFY_URL ||
     import.meta.env.VITE_API_URL ||
-    (typeof window !== "undefined" &&
-    window.location.hostname !== "localhost" &&
-    window.location.hostname !== "127.0.0.1"
+    (typeof window !== "undefined"
       ? `${window.location.protocol}//${window.location.hostname}:3000`
-      : "http://192.168.1.249:3000");
+      : "http://localhost:3000");
 
   const handleDownload = async () => {
     setDownloading(true);

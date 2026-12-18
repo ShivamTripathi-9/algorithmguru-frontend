@@ -7,6 +7,7 @@ import {
   Settings,
   Award,
 } from "lucide-react";
+import BrandLogo from "../common/BrandLogo";
 
 const menus = [
   {
@@ -20,8 +21,8 @@ const menus = [
     icon: FolderKanban,
   },
   {
-    title: "Learning",
-    path: "/learn/1/1",
+    title: "Achievements",
+    path: "/achievements",
     icon: BookOpen,
   },
   {
@@ -45,11 +46,12 @@ export default function AppSidebar() {
   return (
     <aside className="hidden h-screen w-72 flex-col border-r border-[#16223A]/8 bg-white lg:flex">
       <div className="border-b border-[#16223A]/8 p-6">
-        <h2 className="text-xl font-semibold tracking-tight text-[#16223A]">
-          AlgorithmGuru
-        </h2>
-
-        <p className="mt-1 text-sm text-[#5B6E8C]">AI Learning Platform</p>
+        <BrandLogo
+          size="md"
+          subtitle="AI Learning Platform"
+          wordmarkClassName="text-xl"
+          subtitleClassName="mt-0.5 text-xs"
+        />
       </div>
 
       <nav className="flex-1 space-y-1 p-4">
@@ -76,13 +78,13 @@ export default function AppSidebar() {
       </nav>
 
       <div className="border-t border-[#16223A]/8 p-4">
-        <div className="rounded-xl bg-[#119DA4]/8 p-4">
-          <p className="text-sm font-medium text-[#0C7E83]">Current streak</p>
-
-          <h3 className="mt-1 text-2xl font-semibold tracking-tight text-[#16223A]">
-            18 Days
-          </h3>
-        </div>
+        <NavLink
+          to="/achievements"
+          className="block rounded-xl bg-[#119DA4]/8 p-4 transition hover:bg-[#119DA4]/15"
+        >
+          <p className="text-sm font-medium text-[#0C7E83]">Milestones</p>
+          <p className="mt-1 text-xs text-[#5B6E8C]">View unlocked badges & progress</p>
+        </NavLink>
       </div>
     </aside>
   );

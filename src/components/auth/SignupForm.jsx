@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import useAuthStore from "../../store/authStore";
+import SocialAuthButtons from "./SocialAuthButtons";
 
 export default function SignupForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -134,18 +135,35 @@ export default function SignupForm() {
           </div>
 
           {/* Checkbox */}
-          <label className="flex items-start gap-3 text-sm leading-6 text-[#5B6E8C]">
+          <div className="flex items-start gap-3 text-sm leading-6 text-[#5B6E8C]">
             <input
+              id="signup-terms-agreement"
               type="checkbox"
               checked={agreed}
               onChange={(e) => setAgreed(e.target.checked)}
               className="mt-1 h-4 w-4 rounded border-slate-300 accent-[#119DA4]"
             />
 
-            <span>
-              I agree to the Terms of Service and Privacy Policy.
-            </span>
-          </label>
+            <label htmlFor="signup-terms-agreement">
+              I agree to the{" "}
+              <Link
+                to="/terms"
+                onClick={(e) => e.stopPropagation()}
+                className="font-medium text-[#119DA4] hover:underline"
+              >
+                Terms of Service
+              </Link>{" "}
+              and{" "}
+              <Link
+                to="/privacy"
+                onClick={(e) => e.stopPropagation()}
+                className="font-medium text-[#119DA4] hover:underline"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </label>
+          </div>
 
           {/* Button */}
           <button
@@ -156,6 +174,8 @@ export default function SignupForm() {
             {submitting ? "Creating account..." : "Create Account"}
           </button>
         </form>
+
+        <SocialAuthButtons redirectTo="/dashboard" mode="signup" />
 
         {/* Footer */}
         <p className="mt-8 text-center text-sm text-[#5B6E8C]">

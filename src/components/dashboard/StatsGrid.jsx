@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
 import { FolderOpen, Trophy } from "lucide-react";
-import { getDashboard } from "../../lib/api";
+import useDashboardStore from "../../store/dashboardStore";
 
 const statsConfig = [
   { key: "projectsStarted", title: "Projects Started", icon: FolderOpen },
@@ -8,39 +7,11 @@ const statsConfig = [
 ];
 
 export default function StatsGrid() {
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const data = useDashboardStore((s) => s.data);
+  const loading = useDashboardStore((s) => s.loading);
+  const error = useDashboardStore((s) => s.error);
 
-  useEffect(() => {
-    fetchStats();
-  }, []);
-
-  const fetchStats = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const data = await getDashboard();
-      const projects = Array.isArray(data?.projects) ? data.projects : [];
-
-      const completedProjectsCount = projects.filter(
-        (p) => p.stats?.progress === 100
-      ).length;
-
-      setStats({
-        projectsStarted: data?.activeProjects ?? 0,
-        completed: completedProjectsCount,
-      });
-    } catch (err) {
-      console.error(err.message);
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) {
+  if (loading && !data) {
     return (
       <div className="grid grid-cols-1 gap-5">
         {Array.from({ length: 2 }).map((_, i) => (
@@ -50,9 +21,19 @@ export default function StatsGrid() {
     );
   }
 
-  if (error) {
+  if (error && !data) {
     return <p className="text-center text-sm text-red-500">{error}</p>;
   }
+
+  const projects = Array.isArray(data?.projects) ? data.projects : [];
+  const completedProjectsCount = projects.filter(
+    (p) => p.stats?.progress === 100 || Boolean(p.stats?.quizPassed)
+  ).length;
+
+  const stats = {
+    projectsStarted: data?.activeProjects ?? projects.length ?? 0,
+    completed: completedProjectsCount,
+  };
 
   return (
     <div className="grid grid-cols-1 gap-5">

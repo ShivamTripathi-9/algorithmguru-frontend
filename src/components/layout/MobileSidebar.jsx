@@ -10,6 +10,7 @@ import {
   Settings,
   Award,
 } from "lucide-react";
+import BrandLogo from "../common/BrandLogo";
 
 const menuItems = [
   {
@@ -23,8 +24,8 @@ const menuItems = [
     icon: FolderKanban,
   },
   {
-    title: "Learning",
-    path: "/learn/1/1",
+    title: "Achievements",
+    path: "/achievements",
     icon: BookOpen,
   },
   {
@@ -51,9 +52,7 @@ export default function MobileSidebar() {
     <>
       {/* Mobile Header */}
       <div className="flex items-center justify-between border-b bg-white p-4 lg:hidden">
-        <h2 className="text-xl font-bold text-indigo-600">
-          AlgorithmGuru
-        </h2>
+        <BrandLogo size="md" wordmarkClassName="text-lg" />
 
         <button onClick={() => setOpen(true)}>
           <Menu size={28} />
@@ -75,9 +74,7 @@ export default function MobileSidebar() {
         }`}
       >
         <div className="flex items-center justify-between border-b p-5">
-          <h2 className="text-2xl font-bold text-indigo-600">
-            AlgorithmGuru
-          </h2>
+          <BrandLogo size="md" wordmarkClassName="text-xl" />
 
           <button onClick={() => setOpen(false)}>
             <X size={26} />

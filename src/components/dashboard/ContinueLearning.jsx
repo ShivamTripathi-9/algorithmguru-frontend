@@ -1,36 +1,17 @@
-import { useEffect, useState } from "react";
 import { ArrowRight, Compass, CheckCircle2, RotateCcw, Brain, Award } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { getDashboard, restartProject } from "../../lib/api";
+import { restartProject } from "../../lib/api";
+import useDashboardStore from "../../store/dashboardStore";
 
 export default function ContinueLearning() {
   const navigate = useNavigate();
+  const data = useDashboardStore((s) => s.data);
+  const loading = useDashboardStore((s) => s.loading);
+  const error = useDashboardStore((s) => s.error);
+  const fetchDashboard = useDashboardStore((s) => s.fetchDashboard);
 
-  const [activeProjects, setActiveProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    fetchActiveProjects();
-  }, []);
-
-  const fetchActiveProjects = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const data = await getDashboard();
-      const list = Array.isArray(data?.projects) ? data.projects : [];
-
-      setActiveProjects(list);
-    } catch (err) {
-      console.error(err.message);
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const activeProjects = Array.isArray(data?.projects) ? data.projects : [];
 
   const handleRestart = async (projectId, title) => {
     if (!window.confirm(`Are you sure you want to restart "${title}"? All step progress will be reset.`)) {
@@ -39,13 +20,13 @@ export default function ContinueLearning() {
     try {
       await restartProject(projectId);
       toast.success(`Restarted "${title}"!`);
-      await fetchActiveProjects();
+      await fetchDashboard({ silent: true });
     } catch (err) {
       toast.error(err.message || "Failed to restart project");
     }
   };
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <div className="rounded-2xl border border-[#16223A]/8 bg-white p-6">
         <p className="text-center text-sm text-[#5B6E8C]">Loading...</p>
@@ -53,7 +34,7 @@ export default function ContinueLearning() {
     );
   }
 
-  if (error) {
+  if (error && !data) {
     return (
       <div className="rounded-2xl border border-[#16223A]/8 bg-white p-6">
         <p className="text-center text-sm text-red-500">{error}</p>
@@ -105,7 +86,7 @@ export default function ContinueLearning() {
               return (
                 <div
                   key={enrollment.id}
-                  className="rounded-xl border border-[#16223A]/8 p-5 transition hover:border-[#119DA4]/40 cursor-pointer"
+                  className="cursor-pointer rounded-xl border border-[#16223A]/8 p-5 transition hover:border-[#119DA4]/40"
                   onClick={() => navigate(`/projects/${project.id}`)}
                 >
                   <div className="flex items-start justify-between">
@@ -193,7 +174,7 @@ export default function ContinueLearning() {
                 >
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="inline-block rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 uppercase">
+                      <span className="inline-block rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-800">
                         Certified
                       </span>
                       <h3 className="mt-1 text-lg font-semibold text-[#16223A]">
@@ -206,7 +187,7 @@ export default function ContinueLearning() {
                   <div className="mt-4 flex flex-wrap items-center gap-2.5">
                     <button
                       onClick={() => navigate("/certificates")}
-                      className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition"
+                      className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
                     >
                       <Award size={14} />
                       View Certificate
@@ -214,14 +195,14 @@ export default function ContinueLearning() {
 
                     <button
                       onClick={() => navigate(`/projects/${project.id}`)}
-                      className="flex items-center gap-1.5 rounded-lg border border-[#16223A]/15 px-3 py-2 text-xs font-medium text-[#16223A] hover:border-[#119DA4] hover:text-[#119DA4] transition"
+                      className="flex items-center gap-1.5 rounded-lg border border-[#16223A]/15 px-3 py-2 text-xs font-medium text-[#16223A] transition hover:border-[#119DA4] hover:text-[#119DA4]"
                     >
                       Review Project
                     </button>
 
                     <button
                       onClick={() => handleRestart(project.id, project.title)}
-                      className="flex items-center gap-1.5 rounded-lg border border-rose-200 px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 transition ml-auto"
+                      className="ml-auto flex items-center gap-1.5 rounded-lg border border-rose-200 px-3 py-2 text-xs font-medium text-rose-600 transition hover:bg-rose-50"
                       title="Reset progress and start again"
                     >
                       <RotateCcw size={13} />

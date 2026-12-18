@@ -1,11 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Clock3, ArrowRight, BarChart3, CheckCircle, Brain, RotateCcw } from "lucide-react";
-
-const difficultyColors = {
-  Beginner: "bg-[#119DA4]/10 text-[#119DA4]",
-  Intermediate: "bg-amber-100 text-amber-700",
-  Advanced: "bg-rose-100 text-rose-700",
-};
+import { getProjectImage, handleProjectImageError } from "../../lib/projectImages";
+import { DIFFICULTY_BADGE_STYLES } from "../../lib/projectCatalog";
 
 export default function ProjectCard({ project, onRestart }) {
   const navigate = useNavigate();
@@ -59,21 +55,22 @@ export default function ProjectCard({ project, onRestart }) {
         {/* Image */}
         <div className="relative overflow-hidden">
           <img
-            src={project.image}
+            src={getProjectImage(project)}
             alt={project.title}
+            onError={(e) => handleProjectImageError(e, project)}
             className="h-52 w-full object-cover transition duration-500 group-hover:scale-105"
           />
 
           <span
-            className={`absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-medium ${
-              difficultyColors[project.difficulty] || difficultyColors.Beginner
+            className={`absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-semibold ${
+              DIFFICULTY_BADGE_STYLES[project.difficulty] || DIFFICULTY_BADGE_STYLES.Beginner
             }`}
           >
             {project.difficulty}
           </span>
 
           {isCompleted && (
-            <span className="absolute right-4 top-4 flex items-center gap-1 rounded-full bg-emerald-500/90 backdrop-blur-sm px-3 py-1 text-xs font-semibold text-white shadow-sm">
+            <span className="absolute right-4 top-4 flex items-center gap-1 rounded-full border border-emerald-400/60 bg-emerald-600 px-3 py-1 text-xs font-semibold text-white shadow-md">
               <CheckCircle size={13} />
               Completed
             </span>
@@ -82,11 +79,24 @@ export default function ProjectCard({ project, onRestart }) {
 
         {/* Content */}
         <div className="p-6 pb-2">
-          <p className="text-sm font-medium text-[#119DA4]">{project.category}</p>
+          <p className="text-sm font-semibold text-[#0C7E83]">{project.category}</p>
 
           <h3 className="mt-2 text-xl font-semibold text-[#16223A] line-clamp-1">{project.title}</h3>
 
           <p className="mt-3 line-clamp-2 text-sm text-[#5B6E8C]">{project.description}</p>
+
+          {Array.isArray(project.tags) && project.tags.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {project.tags.slice(0, 3).map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-[#16223A]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
 
           {/* Meta */}
           <div className="mt-5 flex items-center justify-between text-sm text-[#5B6E8C]">

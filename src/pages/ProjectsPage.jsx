@@ -1,6 +1,10 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { listProjects, getProgress, restartProject } from "../lib/api";
+import { listProjects, getDashboard, restartProject } from "../lib/api";
+import { CATEGORY_FILTERS, normalizeCategory } from "../lib/categories";
+import { normalizeProjectData, sortProjects } from "../lib/projectCatalog";
+import useAuthStore from "../store/authStore";
 import ProjectsHero from "../components/projects/ProjectsHero";
 import SearchBar from "../components/projects/SearchBar";
 import FilterBar from "../components/projects/FilterBar";
@@ -12,70 +16,77 @@ import { CheckCircle2, Clock, Layers } from "lucide-react";
 
 const PAGE_SIZE = 6;
 
-function normalizeProject(p) {
-  return {
-    id: p.id,
-    title: p.title ?? p.name ?? "Untitled Project",
-    description: p.description ?? "",
-    category: p.category ?? "AI / ML",
-    difficulty: p.difficulty ?? "Beginner",
-    time: p.time ?? "Self-paced",
-    progress: 0,
-    image:
-      p.image ??
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=900&q=80",
-  };
-}
-
 export default function ProjectsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+
+  const rawCategory = searchParams.get("category");
+  const normalizedUrlCategory = rawCategory ? normalizeCategory(rawCategory) : "All";
+  const category = CATEGORY_FILTERS.includes(normalizedUrlCategory)
+    ? normalizedUrlCategory
+    : "All";
+
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [statusTab, setStatusTab] = useState("all"); // 'all' | 'in-progress' | 'completed'
   const [difficulty, setDifficulty] = useState("All");
-  const [category, setCategory] = useState("All");
-  const [sort, setSort] = useState("Newest");
+  const [sort, setSort] = useState("Beginner First");
   const [view, setView] = useState("grid");
   const [page, setPage] = useState(1);
 
-  const fetchProjectsWithProgress = useCallback(async () => {
-    try {
-      setLoading(true);
-      const data = await listProjects();
-      const list = Array.isArray(data) ? data : data?.projects ?? [];
-      const normalized = list.map(normalizeProject);
-
-      const withProgress = await Promise.all(
-        normalized.map(async (p) => {
-          try {
-            const prog = await getProgress(p.id);
-            return {
-              ...p,
-              progress: prog.progress ?? 0,
-              quizPassed: Boolean(prog.quizPassed),
-              quizRequired: Boolean(prog.quizRequired),
-              stepsComplete: Boolean(prog.stepsComplete),
-            };
-          } catch {
-            return p;
-          }
-        })
-      );
-
-      setProjects(withProgress);
-    } catch {
-      toast.error("Couldn't load projects from server");
-      setLoadError(true);
-      setProjects([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    fetchProjectsWithProgress();
-  }, [fetchProjectsWithProgress]);
+    let cancelled = false;
+
+    Promise.all([
+      listProjects(),
+      isAuthenticated ? getDashboard().catch(() => null) : Promise.resolve(null),
+    ])
+      .then(([data, dashboardData]) => {
+        if (cancelled) return;
+        const list = Array.isArray(data) ? data : data?.projects ?? [];
+        const normalized = list.map(normalizeProjectData);
+
+        const statsByProjectId = new Map();
+        if (Array.isArray(dashboardData?.projects)) {
+          for (const item of dashboardData.projects) {
+            const pid = item?.project?.id || item?.project?._id;
+            if (pid && item?.stats) {
+              statsByProjectId.set(pid, item.stats);
+            }
+          }
+        }
+
+        const withProgress = normalized.map((p) => {
+          const stats = statsByProjectId.get(p.id);
+          if (!stats) return p;
+          return {
+            ...p,
+            progress: stats.progress ?? 0,
+            quizPassed: Boolean(stats.quizPassed),
+            quizRequired: Boolean(stats.quizRequired),
+            stepsComplete: Boolean(stats.stepsComplete),
+          };
+        });
+
+        setLoadError(false);
+        setProjects(withProgress);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        toast.error("Couldn't load projects from server");
+        setLoadError(true);
+        setProjects([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
 
   const handleRestart = async (projectId) => {
     const project = projects.find((p) => p.id === projectId);
@@ -87,7 +98,6 @@ export default function ProjectsPage() {
     try {
       await restartProject(projectId);
       toast.success(`Restarted "${title}"!`);
-      // Update locally
       setProjects((prev) =>
         prev.map((p) =>
           p.id === projectId
@@ -112,7 +122,6 @@ export default function ProjectsPage() {
   const filtered = useMemo(() => {
     let list = [...projects];
 
-    // Status tab filter
     if (statusTab === "in-progress") {
       list = list.filter((p) => p.progress > 0 && p.progress < 100 && !p.quizPassed);
     } else if (statusTab === "completed") {
@@ -125,20 +134,18 @@ export default function ProjectsPage() {
         (p) =>
           p.title.toLowerCase().includes(q) ||
           p.category.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q)
+          p.description.toLowerCase().includes(q) ||
+          p.difficulty.toLowerCase().includes(q) ||
+          (Array.isArray(p.tags) && p.tags.some((t) => t.toLowerCase().includes(q)))
       );
     }
 
     if (difficulty !== "All") list = list.filter((p) => p.difficulty === difficulty);
-    if (category !== "All") list = list.filter((p) => p.category === category);
+    if (category !== "All") {
+      list = list.filter((p) => normalizeCategory(p.category) === category);
+    }
 
-    if (sort === "Beginner First") list.sort((a, b) => (a.difficulty === "Beginner" ? -1 : 1));
-    else if (sort === "Advanced First") list.sort((a, b) => (a.difficulty === "Advanced" ? -1 : 1));
-    else if (sort === "Shortest Duration")
-      list.sort((a, b) => parseInt(a.time) - parseInt(b.time));
-    else if (sort === "Most Popular") list.sort((a, b) => b.progress - a.progress);
-
-    return list;
+    return sortProjects(list, sort);
   }, [projects, statusTab, search, difficulty, category, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -147,16 +154,29 @@ export default function ProjectsPage() {
   const handleFilterChange = (type, value) => {
     setPage(1);
     if (type === "difficulty") setDifficulty(value);
-    if (type === "category") setCategory(value);
+    if (type === "category") {
+      const next = new URLSearchParams(searchParams);
+      if (value === "All") {
+        next.delete("category");
+      } else {
+        next.set("category", value);
+      }
+      setSearchParams(next);
+    }
   };
 
   const resetFilters = () => {
     setSearch("");
     setStatusTab("all");
     setDifficulty("All");
-    setCategory("All");
-    setSort("Newest");
+    setSort("Beginner First");
     setPage(1);
+    if (searchParams.has("category") || searchParams.has("search")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("category");
+      next.delete("search");
+      setSearchParams(next);
+    }
   };
 
   return (
@@ -165,44 +185,45 @@ export default function ProjectsPage() {
 
       <section className="bg-[#F7FAFB] py-8">
         <div className="mx-auto max-w-7xl px-4">
-          {/* Status Tabs: All | In Progress | Completed */}
-          <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-[#16223A]/10 pb-4">
-            <button
-              onClick={() => { setStatusTab("all"); setPage(1); }}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${
-                statusTab === "all"
-                  ? "bg-[#16223A] text-white shadow-sm"
-                  : "bg-white text-[#5B6E8C] border border-[#16223A]/10 hover:text-[#16223A]"
-              }`}
-            >
-              <Layers size={16} />
-              All Projects ({projects.length})
-            </button>
+          {isAuthenticated && (
+            <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-[#16223A]/10 pb-4">
+              <button
+                onClick={() => { setStatusTab("all"); setPage(1); }}
+                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${
+                  statusTab === "all"
+                    ? "bg-[#16223A] text-white shadow-sm"
+                    : "border border-[#16223A]/10 bg-white text-[#5B6E8C] hover:text-[#16223A]"
+                }`}
+              >
+                <Layers size={16} />
+                All Projects ({projects.length})
+              </button>
 
-            <button
-              onClick={() => { setStatusTab("in-progress"); setPage(1); }}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${
-                statusTab === "in-progress"
-                  ? "bg-[#119DA4] text-white shadow-sm"
-                  : "bg-white text-[#5B6E8C] border border-[#16223A]/10 hover:text-[#16223A]"
-              }`}
-            >
-              <Clock size={16} />
-              In Progress ({inProgressCount})
-            </button>
+              <button
+                onClick={() => { setStatusTab("in-progress"); setPage(1); }}
+                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${
+                  statusTab === "in-progress"
+                    ? "bg-[#119DA4] text-white shadow-sm"
+                    : "border border-[#16223A]/10 bg-white text-[#5B6E8C] hover:text-[#16223A]"
+                }`}
+              >
+                <Clock size={16} />
+                In Progress ({inProgressCount})
+              </button>
 
-            <button
-              onClick={() => { setStatusTab("completed"); setPage(1); }}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${
-                statusTab === "completed"
-                  ? "bg-emerald-600 text-white shadow-sm"
-                  : "bg-white text-[#5B6E8C] border border-[#16223A]/10 hover:text-[#16223A]"
-              }`}
-            >
-              <CheckCircle2 size={16} />
-              Completed ({completedCount})
-            </button>
-          </div>
+              <button
+                onClick={() => { setStatusTab("completed"); setPage(1); }}
+                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${
+                  statusTab === "completed"
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "border border-[#16223A]/10 bg-white text-[#5B6E8C] hover:text-[#16223A]"
+                }`}
+              >
+                <CheckCircle2 size={16} />
+                Completed ({completedCount})
+              </button>
+            </div>
+          )}
 
           <SearchBar value={search} onChange={(v) => { setSearch(v); setPage(1); }} />
 
@@ -224,14 +245,14 @@ export default function ProjectsPage() {
               <div className="py-16 text-center text-[#5B6E8C]">Loading projects...</div>
             ) : loadError ? (
               <div className="py-16 text-center text-[#5B6E8C]">
-                Couldn't reach the server. Please try again in a bit.
+                Couldn&apos;t reach the server. Please try again in a bit.
               </div>
             ) : (
               <ProjectsGrid
                 projects={paginated}
                 view={view}
                 onReset={resetFilters}
-                onRestart={handleRestart}
+                onRestart={isAuthenticated ? handleRestart : undefined}
               />
             )}
           </div>

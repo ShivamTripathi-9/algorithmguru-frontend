@@ -5,20 +5,51 @@ import {
   FaTwitter,
   FaYoutube,
 } from "react-icons/fa";
+import useAuthStore from "../../store/authStore";
+import BrandLogo from "../common/BrandLogo";
+import {
+  COMPANY_LINKS,
+  LEARNING_TRACKS,
+  SOCIAL_CHANNELS,
+  getCategoryProjectsPath,
+} from "../../lib/categories";
+
+const SOCIAL_ICONS = {
+  github: FaGithub,
+  linkedin: FaLinkedin,
+  twitter: FaTwitter,
+  youtube: FaYoutube,
+};
 
 export default function Footer() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+
+  const platformLinks = isAuthenticated
+    ? [
+        { label: "Projects", path: "/projects" },
+        { label: "Dashboard", path: "/dashboard" },
+        { label: "Certificates", path: "/certificates" },
+        { label: "Profile", path: "/profile" },
+      ]
+    : [
+        { label: "Projects", path: "/projects" },
+        { label: "Dashboard", path: "/dashboard" },
+        { label: "Login", path: "/login" },
+        { label: "Sign Up", path: "/signup" },
+      ];
+
   return (
     <footer className="bg-[#16223A]/80 text-white">
       <div className="mx-auto max-w-6xl px-6 py-16">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
           {/* Brand */}
           <div className="lg:col-span-2">
-            <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#119DA4] text-sm font-semibold">
-                AG
-              </div>
-              <span className="text-lg font-semibold">AlgorithmGuru</span>
-            </div>
+            <Link
+              to={isAuthenticated ? "/dashboard" : "/"}
+              className="mb-5 inline-flex items-center transition-opacity hover:opacity-90"
+            >
+              <BrandLogo size="lg" surface="dark" />
+            </Link>
 
             <p className="max-w-md text-sm leading-6 text-white/60">
               Build real-world AI applications in Machine Learning, Deep
@@ -27,30 +58,20 @@ export default function Footer() {
             </p>
 
             <div className="mt-6 flex gap-3">
-              <a
-                href="#"
-                className="rounded-lg bg-white/5 p-2.5 text-white/70 transition-colors hover:bg-[#119DA4] hover:text-white"
-              >
-                <FaGithub size={16} />
-              </a>
-              <a
-                href="#"
-                className="rounded-lg bg-white/5 p-2.5 text-white/70 transition-colors hover:bg-[#119DA4] hover:text-white"
-              >
-                <FaLinkedin size={16} />
-              </a>
-              <a
-                href="#"
-                className="rounded-lg bg-white/5 p-2.5 text-white/70 transition-colors hover:bg-[#119DA4] hover:text-white"
-              >
-                <FaTwitter size={16} />
-              </a>
-              <a
-                href="#"
-                className="rounded-lg bg-white/5 p-2.5 text-white/70 transition-colors hover:bg-[#119DA4] hover:text-white"
-              >
-                <FaYoutube size={16} />
-              </a>
+              {SOCIAL_CHANNELS.map((channel) => {
+                const Icon = SOCIAL_ICONS[channel.id];
+                return (
+                  <Link
+                    key={channel.id}
+                    to={channel.path}
+                    aria-label={channel.label}
+                    title={channel.label}
+                    className="rounded-lg bg-white/5 p-2.5 text-white/70 transition-colors hover:bg-[#119DA4] hover:text-white"
+                  >
+                    <Icon size={16} />
+                  </Link>
+                );
+              })}
             </div>
           </div>
 
@@ -58,10 +79,15 @@ export default function Footer() {
           <div>
             <h3 className="mb-4 text-sm font-medium text-white/90">Platform</h3>
             <div className="space-y-3 text-sm text-white/60">
-              <Link to="/projects" className="block hover:text-white">Projects</Link>
-              <Link to="/dashboard" className="block hover:text-white">Dashboard</Link>
-              <Link to="/login" className="block hover:text-white">Login</Link>
-              <Link to="/signup" className="block hover:text-white">Sign Up</Link>
+              {platformLinks.map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className="block transition-colors hover:text-white"
+                >
+                  {item.label}
+                </Link>
+              ))}
             </div>
           </div>
 
@@ -69,12 +95,15 @@ export default function Footer() {
           <div>
             <h3 className="mb-4 text-sm font-medium text-white/90">Learning</h3>
             <div className="space-y-3 text-sm text-white/60">
-              <p>Machine Learning</p>
-              <p>Deep Learning</p>
-              <p>Computer Vision</p>
-              <p>NLP</p>
-              <p>Generative AI</p>
-              <p>AI Agents</p>
+              {LEARNING_TRACKS.map((track) => (
+                <Link
+                  key={track.category}
+                  to={getCategoryProjectsPath(track.category)}
+                  className="block transition-colors hover:text-white"
+                >
+                  {track.label}
+                </Link>
+              ))}
             </div>
           </div>
 
@@ -82,11 +111,15 @@ export default function Footer() {
           <div>
             <h3 className="mb-4 text-sm font-medium text-white/90">Company</h3>
             <div className="space-y-3 text-sm text-white/60">
-              <p>About</p>
-              <p>Contact</p>
-              <p>Privacy Policy</p>
-              <p>Terms of Service</p>
-              <p>Support</p>
+              {COMPANY_LINKS.map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className="block transition-colors hover:text-white"
+                >
+                  {item.label}
+                </Link>
+              ))}
             </div>
           </div>
         </div>

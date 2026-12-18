@@ -1,9 +1,9 @@
 const options = [
-  "Newest",
-  "Most Popular",
   "Beginner First",
   "Advanced First",
   "Shortest Duration",
+  "Most Popular",
+  "Newest",
 ];
 
 export default function SortDropdown({ value, onChange }) {

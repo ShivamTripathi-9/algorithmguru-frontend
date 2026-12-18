@@ -1,120 +1,110 @@
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ShieldCheck, KeyRound, Clock, ArrowLeft, AlertCircle, Smartphone } from "lucide-react";
+import {
+  ShieldCheck,
+  KeyRound,
+  Clock,
+  ArrowLeft,
+  AlertCircle,
+  RefreshCw,
+} from "lucide-react";
 import useAuthStore from "../../store/authStore";
+import {
+  DEFAULT_OTP_EXPIRY_SECONDS,
+  useOtpCountdown,
+} from "../../hooks/useOtpCountdown";
+import OtpCodeInput from "./OtpCodeInput";
 
-const SESSION_DURATION_SECONDS = 300; // 5 minutes validity for tempToken
+const RESEND_COOLDOWN_SECONDS = 30;
 
-export default function TwoFactorVerifyForm() {
+export default function TwoFactorVerifyForm({
+  maskedEmail: maskedEmailProp,
+  expiresInSeconds: expiresInSecondsProp,
+}) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from || "/dashboard";
+
   const verifyLogin2FA = useAuthStore((s) => s.verifyLogin2FA);
   const verifyBackupCodeLogin = useAuthStore((s) => s.verifyBackupCodeLogin);
+  const resendLogin2FA = useAuthStore((s) => s.resendLogin2FA);
   const cancelPendingLogin2FA = useAuthStore((s) => s.cancelPendingLogin2FA);
+  const pendingMaskedEmail = useAuthStore((s) => s.pendingMaskedEmail);
+  const pendingExpiresInSeconds = useAuthStore((s) => s.pendingExpiresInSeconds);
   const tempTokenCreatedAt = useAuthStore((s) => s.tempTokenCreatedAt);
 
-  const [mode, setMode] = useState("totp"); // "totp" | "backup"
+  const maskedEmail = maskedEmailProp ?? pendingMaskedEmail;
+  const expiresInSeconds =
+    expiresInSecondsProp ??
+    pendingExpiresInSeconds ??
+    DEFAULT_OTP_EXPIRY_SECONDS;
+
+  const [mode, setMode] = useState("email"); // "email" | "backup"
   const [digits, setDigits] = useState(Array(6).fill(""));
   const [backupCode, setBackupCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [secondsRemaining, setSecondsRemaining] = useState(SESSION_DURATION_SECONDS);
+  const [resending, setResending] = useState(false);
+  const [resendAvailableAt, setResendAvailableAt] = useState(0);
 
   const inputsRef = useRef([]);
-  const hasAutoSubmittedRef = useRef("");
+  const submittingRef = useRef(false);
 
-  // 5-minute session countdown
-  useEffect(() => {
-    const computeRemaining = () => {
-      if (!tempTokenCreatedAt) return SESSION_DURATION_SECONDS;
-      const elapsed = Math.floor((Date.now() - tempTokenCreatedAt) / 1000);
-      return Math.max(0, SESSION_DURATION_SECONDS - elapsed);
-    };
+  const { now, secondsRemaining, isExpired, formattedTime, totalMinutes } =
+    useOtpCountdown(tempTokenCreatedAt, expiresInSeconds);
 
-    setSecondsRemaining(computeRemaining());
-
-    const timer = setInterval(() => {
-      const rem = computeRemaining();
-      setSecondsRemaining(rem);
-      if (rem <= 0) {
-        clearInterval(timer);
-      }
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [tempTokenCreatedAt]);
-
-  const isExpired = secondsRemaining <= 0;
-  const minutes = Math.floor(secondsRemaining / 60);
-  const seconds = secondsRemaining % 60;
-  const formattedTime = `${minutes}:${seconds < 10 ? "0" : ""}${seconds}`;
+  const resendCooldown =
+    resendAvailableAt > now
+      ? Math.ceil((resendAvailableAt - now) / 1000)
+      : 0;
 
   const otp = digits.join("");
 
-  const submitTotp = async (codeToVerify) => {
-    if (submitting || isExpired) return;
+  const submitCode = async (codeToVerify) => {
+    if (submittingRef.current || isExpired) return;
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       await verifyLogin2FA(codeToVerify);
       toast.success("Welcome back!");
-      navigate("/dashboard");
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       toast.error(err.message || "Invalid 6-digit code. Please try again.");
       setDigits(Array(6).fill(""));
-      hasAutoSubmittedRef.current = "";
       inputsRef.current[0]?.focus();
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
-  const handleDigitChange = (index, value) => {
-    if (isExpired) return;
-    const clean = value.replace(/\D/g, "").slice(-1);
-    const next = [...digits];
-    next[index] = clean;
-    setDigits(next);
-
-    if (clean && index < 5) {
-      inputsRef.current[index + 1]?.focus();
-    }
-
-    const fullCode = next.join("");
-    if (fullCode.length === 6 && hasAutoSubmittedRef.current !== fullCode) {
-      hasAutoSubmittedRef.current = fullCode;
-      submitTotp(fullCode);
-    }
-  };
-
-  const handleKeyDown = (index, e) => {
-    if (e.key === "Backspace" && !digits[index] && index > 0) {
-      inputsRef.current[index - 1]?.focus();
+  const handleResendCode = async () => {
+    if (resending || resendCooldown > 0 || isExpired) return;
+    setResending(true);
+    try {
+      const res = await resendLogin2FA();
+      toast.success(
+        res?.message || "A new verification code has been sent to your email."
+      );
+      setDigits(Array(6).fill(""));
+      setResendAvailableAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
+      inputsRef.current[0]?.focus();
+    } catch (err) {
+      toast.error(
+        err.message || "Could not resend verification code. Please try again."
+      );
+    } finally {
+      setResending(false);
     }
   };
 
-  const handlePaste = (e) => {
-    if (isExpired) return;
-    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
-    if (!pasted) return;
-    e.preventDefault();
-
-    const next = Array(6).fill("");
-    pasted.split("").forEach((ch, i) => (next[i] = ch));
-    setDigits(next);
-    inputsRef.current[Math.min(pasted.length, 5)]?.focus();
-
-    if (pasted.length === 6 && hasAutoSubmittedRef.current !== pasted) {
-      hasAutoSubmittedRef.current = pasted;
-      submitTotp(pasted);
-    }
-  };
-
-  const handleTotpSubmit = (e) => {
+  const handleOtpSubmit = (e) => {
     e.preventDefault();
     if (otp.length !== 6) {
       toast.error("Please enter the full 6-digit code");
       return;
     }
-    submitTotp(otp);
+    submitCode(otp);
   };
 
   const handleBackupSubmit = async (e) => {
@@ -129,7 +119,7 @@ export default function TwoFactorVerifyForm() {
     try {
       await verifyBackupCodeLogin(clean);
       toast.success("Welcome back!");
-      navigate("/dashboard");
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       toast.error(err.message || "Invalid or already used backup code.");
     } finally {
@@ -153,14 +143,20 @@ export default function TwoFactorVerifyForm() {
           </div>
 
           <h2 className="mt-3 text-2xl font-bold tracking-tight text-[#16223A] sm:text-3xl">
-            {mode === "totp" ? "Enter Authenticator Code" : "Use Backup Code"}
+            {mode === "email" ? "Verify Your Login" : "Use Backup Code"}
           </h2>
 
           <p className="mt-2 text-[14px] leading-6 text-[#5B6E8C]">
-            {mode === "totp" ? (
+            {mode === "email" ? (
               <>
-                Enter the 6-digit code from <strong>Google Authenticator</strong>,{" "}
-                <strong>Microsoft Authenticator</strong>, or your preferred 2FA app.
+                Enter the 6-digit code sent to your email
+                {maskedEmail ? (
+                  <>
+                    {" "}
+                    (<span className="font-semibold text-[#16223A]">{maskedEmail}</span>)
+                  </>
+                ) : null}
+                .
               </>
             ) : (
               "Enter one of the 8-character backup codes you saved during 2FA setup."
@@ -171,12 +167,12 @@ export default function TwoFactorVerifyForm() {
         {/* Expiry Warning or Timer Banner */}
         {isExpired ? (
           <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-center">
-            <div className="flex items-center justify-center gap-2 text-red-700 font-semibold text-sm">
+            <div className="flex items-center justify-center gap-2 text-sm font-semibold text-red-700">
               <AlertCircle className="h-5 w-5" />
               Session expired, please login again
             </div>
             <p className="mt-1 text-xs text-red-600">
-              The 2FA temporary login token expired after 5 minutes for your security.
+              Your verification code expired after {totalMinutes} minutes for your security.
             </p>
             <button
               type="button"
@@ -191,11 +187,13 @@ export default function TwoFactorVerifyForm() {
           <div className="mt-4 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
             <span className="flex items-center gap-1.5 font-medium">
               <Clock className="h-3.5 w-3.5 text-[#119DA4]" />
-              Session expires in:
+              Code expires in:
             </span>
             <span
               className={`font-mono font-semibold ${
-                secondsRemaining < 60 ? "text-red-500 animate-pulse" : "text-[#16223A]"
+                secondsRemaining < 60
+                  ? "animate-pulse text-red-500"
+                  : "text-[#16223A]"
               }`}
             >
               {formattedTime}
@@ -203,47 +201,20 @@ export default function TwoFactorVerifyForm() {
           </div>
         )}
 
-        {/* Authenticator App Badges (shown in TOTP mode) */}
-        {mode === "totp" && !isExpired && (
-          <div className="mt-4 flex items-center justify-center gap-2 text-xs text-slate-500">
-            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1">
-              <Smartphone className="h-3.5 w-3.5 text-blue-500" />
-              <span>Google Authenticator</span>
-            </div>
-            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1">
-              <Smartphone className="h-3.5 w-3.5 text-teal-600" />
-              <span>Microsoft Authenticator</span>
-            </div>
-          </div>
-        )}
-
         {/* Forms */}
         {!isExpired && (
           <>
-            {mode === "totp" ? (
-              <form className="mt-6 space-y-6" onSubmit={handleTotpSubmit}>
+            {mode === "email" ? (
+              <form className="mt-6 space-y-5" onSubmit={handleOtpSubmit}>
                 <div>
-                  <div
-                    className="flex justify-between gap-2"
-                    onPaste={handlePaste}
-                  >
-                    {digits.map((d, i) => (
-                      <input
-                        key={i}
-                        ref={(el) => (inputsRef.current[i] = el)}
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        maxLength={1}
-                        value={d}
-                        disabled={submitting}
-                        onChange={(e) => handleDigitChange(i, e.target.value)}
-                        onKeyDown={(e) => handleKeyDown(i, e)}
-                        autoFocus={i === 0}
-                        className="h-12 w-11 rounded-xl border border-slate-300 text-center font-mono text-xl font-bold text-[#16223A] outline-none transition focus:border-[#119DA4] focus:ring-4 focus:ring-[#119DA4]/10 disabled:bg-slate-100"
-                      />
-                    ))}
-                  </div>
+                  <OtpCodeInput
+                    digits={digits}
+                    onChange={setDigits}
+                    onComplete={submitCode}
+                    disabled={submitting}
+                    autoFocus
+                    inputRef={inputsRef}
+                  />
                   <p className="mt-2 text-center text-xs text-slate-400">
                     6-digit code will automatically verify once entered
                   </p>
@@ -256,6 +227,25 @@ export default function TwoFactorVerifyForm() {
                 >
                   {submitting ? "Verifying..." : "Verify Code"}
                 </button>
+
+                <div className="flex items-center justify-center gap-1.5 text-sm text-[#5B6E8C]">
+                  <span>Didn&apos;t receive the code?</span>
+                  <button
+                    type="button"
+                    onClick={handleResendCode}
+                    disabled={resending || resendCooldown > 0}
+                    className="inline-flex items-center gap-1 font-semibold text-[#119DA4] hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`}
+                    />
+                    {resending
+                      ? "Sending..."
+                      : resendCooldown > 0
+                        ? `Resend in ${resendCooldown}s`
+                        : "Resend code"}
+                  </button>
+                </div>
               </form>
             ) : (
               <form className="mt-6 space-y-6" onSubmit={handleBackupSubmit}>
@@ -273,7 +263,7 @@ export default function TwoFactorVerifyForm() {
                       placeholder="e.g. A1B2-C3D4"
                       autoFocus
                       disabled={submitting}
-                      className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-4 font-mono text-base tracking-wider text-[#16223A] uppercase outline-none transition focus:border-[#119DA4] focus:ring-4 focus:ring-[#119DA4]/10 disabled:bg-slate-100"
+                      className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-4 font-mono text-base uppercase tracking-wider text-[#16223A] outline-none transition focus:border-[#119DA4] focus:ring-4 focus:ring-[#119DA4]/10 disabled:bg-slate-100"
                     />
                   </div>
                   <p className="mt-2 text-xs text-slate-500">
@@ -291,9 +281,9 @@ export default function TwoFactorVerifyForm() {
               </form>
             )}
 
-            {/* Switch between TOTP and Backup Code */}
+            {/* Switch between Email Code and Backup Code */}
             <div className="mt-6 border-t border-slate-100 pt-5 text-center">
-              {mode === "totp" ? (
+              {mode === "email" ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -302,18 +292,18 @@ export default function TwoFactorVerifyForm() {
                   }}
                   className="text-sm font-medium text-[#119DA4] hover:underline"
                 >
-                  Lost phone? Use a backup code
+                  Can&apos;t access your email? Use a backup code
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => {
-                    setMode("totp");
+                    setMode("email");
                     setBackupCode("");
                   }}
                   className="text-sm font-medium text-[#119DA4] hover:underline"
                 >
-                  Have your authenticator app? Enter 6-digit code
+                  Use email verification code instead
                 </button>
               )}
             </div>

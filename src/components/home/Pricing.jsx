@@ -27,7 +27,7 @@ const plans = [
     features: ["Team management", "Dedicated onboarding", "Custom learning paths", "Private workspaces", "Premium support"],
     button: "Contact Sales",
     highlighted: false,
-    path: "/signup",
+    path: "/contact?topic=enterprise",
   },
 ];
 

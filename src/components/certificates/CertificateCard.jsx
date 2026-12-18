@@ -1,4 +1,3 @@
-import React from "react";
 import { Download, Eye, Award } from "lucide-react";
 import { downloadCertificatePdf } from "../../lib/api";
 
@@ -8,12 +7,11 @@ export default function CertificateCard({
   onSelect,
 }) {
   const certNumber = certificate?.certificate_number || "ALGOG-82C61008";
-  const fileName = `AlgorithmGuru-Certificate-${certNumber}.pdf`;
 
   const handleDownload = async (e) => {
     e.stopPropagation();
     try {
-      if (certificate?.id && !certificate.id.toLowerCase().includes("lia")) {
+      if (certificate?.id && !certificate.id.toLowerCase().includes("default")) {
         await downloadCertificatePdf(certificate.id, certNumber);
         return;
       }

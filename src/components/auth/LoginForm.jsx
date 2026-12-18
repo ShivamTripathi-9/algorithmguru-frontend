@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import useAuthStore from "../../store/authStore";
+import SocialAuthButtons from "./SocialAuthButtons";
 
 export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -10,7 +11,20 @@ export default function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const login = useAuthStore((s) => s.login);
+  const redirectTo = location.state?.from || "/dashboard";
+
+  useEffect(() => {
+    const oauthErr = searchParams.get("oauth_error");
+    if (oauthErr) {
+      toast.error(oauthErr);
+      const next = new URLSearchParams(searchParams);
+      next.delete("oauth_error");
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -19,11 +33,17 @@ export default function LoginForm() {
     try {
       const result = await login({ email, password });
       if (result?.requires2FA) {
-        navigate("/2fa/verify");
+        navigate("/2fa/verify", {
+          state: {
+            from: redirectTo,
+            maskedEmail: result.maskedEmail,
+            expiresInSeconds: result.expiresInSeconds,
+          },
+        });
         return;
       }
       toast.success("Welcome back!");
-      navigate("/dashboard");
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       toast.error(err.message || "Login failed");
     } finally {
@@ -95,6 +115,8 @@ export default function LoginForm() {
           {submitting ? "Logging in..." : "Login"}
         </button>
       </form>
+
+      <SocialAuthButtons redirectTo={redirectTo} mode="login" />
 
       <p className="mt-8 text-center text-sm text-[#5B6E8C]">
         Don't have an account?{" "}

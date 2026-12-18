@@ -30,6 +30,16 @@ const PROJECT_FOLDER_MAP = {
   "sentiment-analysis": "sentiment_analysis",
   "image-segmentation": "image_segmentation",
   "text-summarization": "text_summarization",
+  "autonomous-multi-agent-workflow": "autonomous_agents",
+  "credit-fraud-detection": "fraud_detection",
+  "customer-churn-calibration": "churn_prediction",
+  "mini-gpt-from-scratch": "mini_gpt",
+  "hybrid-search-reranking-rag": "hybrid_rag",
+  "llm-guardrails-eval-routing": "llm_guardrails",
+  "stateful-sql-support-agent": "sql_memory_agent",
+  "visual-anomaly-detection": "visual_anomaly",
+  "test-time-compute-mcts-prm": "test_time_compute",
+  "bitemporal-memory-knowledge-graph": "bitemporal_memory",
 };
 
 export function toBackendProject(slug) {

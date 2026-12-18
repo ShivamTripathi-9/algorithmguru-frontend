@@ -2,17 +2,28 @@ export default function QuizProgressTrail({ total, current, results }) {
   return (
     <div className="flex w-full items-center">
       {Array.from({ length: total }, (_, i) => {
+        const result = results[i];
         const state =
-          results[i] === true ? "correct" : results[i] === false ? "wrong" : i === current ? "active" : "pending";
+          result === true
+            ? "correct"
+            : result === false
+              ? "wrong"
+              : result === null
+                ? "answered"
+                : i === current
+                  ? "active"
+                  : "pending";
 
         const nodeClass =
           state === "correct"
             ? "bg-[#119DA4] border-[#119DA4]"
             : state === "wrong"
               ? "bg-[#E1523D] border-[#E1523D]"
-              : state === "active"
-                ? "border-[#119DA4] bg-white"
-                : "border-[#16223A]/15 bg-white";
+              : state === "answered"
+                ? "bg-[#16223A] border-[#16223A]"
+                : state === "active"
+                  ? "border-[#119DA4] bg-white"
+                  : "border-[#16223A]/15 bg-white";
 
         return (
           <div key={i} className="flex flex-1 items-center last:flex-none">
@@ -21,7 +32,13 @@ export default function QuizProgressTrail({ total, current, results }) {
                 state === "active" ? "shadow-[0_0_0_4px_rgba(17,157,164,0.15)]" : ""
               }`}
             >
-              <span className={state === "correct" || state === "wrong" ? "text-white" : "text-[#16223A]/70"}>
+              <span
+                className={
+                  state === "correct" || state === "wrong" || state === "answered"
+                    ? "text-white"
+                    : "text-[#16223A]/70"
+                }
+              >
                 {i + 1}
               </span>
             </div>

@@ -1,7 +1,8 @@
-import React, { forwardRef } from "react";
+import { forwardRef } from "react";
+import BrandLogo from "../common/BrandLogo";
 
 const CertificateTemplate = forwardRef(function CertificateTemplate(
-  { certificate, isSample = false },
+  { certificate },
   ref,
 ) {
   const recipientName =
@@ -12,22 +13,14 @@ const CertificateTemplate = forwardRef(function CertificateTemplate(
     certificate?.certificate_number || "ALGOG-82C61008";
   const organizationName =
     certificate?.organization || "AlgorithmGuru";
-  const institutionName =
-    certificate?.institution || "AlgorithmGuru Academic Council";
   const score = certificate?.score || 85;
-
-  const issueDate = certificate?.issued_at
-    ? new Date(certificate.issued_at)
-    : new Date();
 
   const apiBase =
     import.meta.env.VITE_VERIFY_URL ||
     import.meta.env.VITE_API_URL ||
-    (typeof window !== "undefined" &&
-    window.location.hostname !== "localhost" &&
-    window.location.hostname !== "127.0.0.1"
+    (typeof window !== "undefined"
       ? `${window.location.protocol}//${window.location.hostname}:3000`
-      : "http://192.168.1.249:3000");
+      : "http://localhost:3000");
 
   const verificationUrl = `${apiBase}/verify/${encodeURIComponent(certificateNumber)}`;
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=0&data=${encodeURIComponent(
@@ -93,14 +86,15 @@ const CertificateTemplate = forwardRef(function CertificateTemplate(
       <div className="relative z-10 flex h-full flex-col justify-between px-12 py-8 md:px-18 md:py-11">
         {/* TOP HEADER: Logo Placeholders */}
         <div className="flex items-start justify-between gap-4">
-          {/* Top-Left: Organization Logo Placeholder */}
-          <div className="flex h-12 w-44 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white/80 px-2 text-center shadow-xs md:h-14 md:w-52">
-            <span className="font-sans text-[10px] font-bold tracking-wide text-slate-700 md:text-[11px]">
-              AlgorithmGuru
-            </span>
-            <span className="font-sans text-[8px] text-slate-400 md:text-[9px]">
-              Official Credential
-            </span>
+          {/* Top-Left: Organization Logo */}
+          <div className="flex h-12 w-44 items-center justify-center rounded-lg border border-slate-200 bg-white/90 px-3 shadow-xs md:h-14 md:w-52">
+            <BrandLogo
+              size="sm"
+              title={organizationName}
+              subtitle="Official Credential"
+              wordmarkClassName="font-sans text-[11px] font-bold tracking-wide text-[#16223A] md:text-xs"
+              subtitleClassName="font-sans text-[8px] text-slate-500 md:text-[9px]"
+            />
           </div>
 
           {/* Top-Right: Partner Logo Placeholder */}

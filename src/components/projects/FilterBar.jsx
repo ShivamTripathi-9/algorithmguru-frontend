@@ -1,14 +1,6 @@
-const difficulties = ["All", "Beginner", "Intermediate", "Advanced"];
+import { CATEGORY_FILTERS } from "../../lib/categories";
 
-const categories = [
-  "All",
-  "Machine Learning",
-  "Deep Learning",
-  "NLP",
-  "Computer Vision",
-  "Generative AI",
-  "AI Agents",
-];
+const difficulties = ["All", "Beginner", "Intermediate", "Advanced"];
 
 export default function FilterBar({ difficulty, category, onChange }) {
   return (
@@ -19,10 +11,10 @@ export default function FilterBar({ difficulty, category, onChange }) {
           <button
             key={item}
             onClick={() => onChange("difficulty", item)}
-            className={`rounded-full border px-5 py-2 text-sm transition ${
+            className={`rounded-full border px-5 py-2 text-sm font-medium transition ${
               difficulty === item
                 ? "border-[#119DA4] bg-[#119DA4] text-white"
-                : "border-[#16223A]/10 bg-white text-[#16223A]/70 hover:border-[#119DA4] hover:text-[#119DA4]"
+                : "border-[#16223A]/15 bg-white text-[#16223A] hover:border-[#119DA4] hover:text-[#0C7E83]"
             }`}
           >
             {item}
@@ -32,14 +24,14 @@ export default function FilterBar({ difficulty, category, onChange }) {
 
       {/* Categories */}
       <div className="flex flex-wrap gap-3">
-        {categories.map((item) => (
+        {CATEGORY_FILTERS.map((item) => (
           <button
             key={item}
             onClick={() => onChange("category", item)}
-            className={`rounded-full px-4 py-2 text-sm transition ${
+            className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
               category === item
-                ? "bg-[#16223A] text-white"
-                : "bg-[#16223A]/5 text-[#16223A]/70 hover:bg-[#16223A] hover:text-white"
+                ? "border-[#16223A] bg-[#16223A] text-white"
+                : "border-[#16223A]/15 bg-white text-[#16223A] hover:border-[#16223A] hover:bg-[#16223A] hover:text-white"
             }`}
           >
             {item}
